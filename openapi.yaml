@@ -799,7 +799,7 @@ paths:
                     items: { type: object }
   /admin/channels:
     get:
-      summary: List channels (admin only)
+      summary: List all channels seen in streams, newest stream start first (admin only)
       security:
         - TokenAuth: []
         - JwtAuth: []
@@ -812,7 +812,17 @@ paths:
                 properties:
                   channels:
                     type: array
-                    items: { type: object }
+                    items:
+                      type: object
+                      properties:
+                        _id: { type: string }
+                        name: { type: string }
+                        type: { type: string, enum: [PUBLIC, PRIVATE] }
+                        channelCreatedAt: { type: string, format: date-time }
+                        latestStreamStartedAt:
+                          { type: string, format: date-time }
+                        createdAt: { type: string, format: date-time }
+                        updatedAt: { type: string, format: date-time }
   /admin/channels/{id}:
     put:
       summary: Update channel type (admin only)

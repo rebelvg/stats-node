@@ -5,7 +5,7 @@ import { BadRequest } from '../../helpers/errors';
 
 export const router = new Router();
 
-router.get('/', async (ctx, next) => {
+router.get('/', async (ctx) => {
   const channels = await channelService.getChannels();
 
   ctx.body = {

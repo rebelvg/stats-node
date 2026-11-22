@@ -47,6 +47,24 @@ class ChannelModel {
     return this.collection.find(params, options).toArray();
   }
 
+  upsertTypeForStream(
+    id: ObjectId,
+    name: string,
+    channelCreatedAt: Date,
+    type: ChannelTypeEnum,
+  ) {
+    const timestamp = new Date();
+
+    return this.collection.updateOne(
+      { _id: id },
+      {
+        $set: { type, updatedAt: timestamp },
+        $setOnInsert: { name, channelCreatedAt, createdAt: timestamp },
+      },
+      { upsert: true },
+    );
+  }
+
   create(data: Omit<IChannelModel, 'createdAt' | 'updatedAt'>) {
     const timestamp = new Date();
 

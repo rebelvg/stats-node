@@ -45,8 +45,8 @@ class StreamModel {
     this.collection = MongoCollections.getCollection<IStreamModel>('streams');
   }
 
-  findOne(params: Partial<IStreamModel>) {
-    return this.collection.findOne(params);
+  findOne(params: Partial<IStreamModel>, options?: FindOptions) {
+    return this.collection.findOne(params, options);
   }
 
   updateOne(
