@@ -3,6 +3,10 @@ import { ObjectId } from 'mongodb';
 import { IUserModel, User } from '../models/user';
 
 class UserService {
+  public getPublicProfile({ _id, name }: IUserModel) {
+    return { _id, name };
+  }
+
   public getById(id: string) {
     if (!id) {
       return null;

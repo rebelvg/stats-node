@@ -499,7 +499,7 @@ export async function graphs(ctx: RouterContext) {
 
   const topStreamers = topStreamersResult.map((topStreamer) => ({
     ...topStreamer,
-    user: topStreamer.user,
+    user: userService.getPublicProfile(topStreamer.user),
   }));
 
   const monthlyStatsStreams = await Stream.aggregate([...monthlyStatsQuery]);
@@ -590,7 +590,7 @@ export async function graphsById(ctx: RouterContext) {
 
   const topStreamersRes = topStreamers.map((topStreamer) => ({
     ...topStreamer,
-    user: topStreamer.user,
+    user: userService.getPublicProfile(topStreamer.user),
   }));
 
   const monthlyStatsStreams = await Stream.aggregate([
@@ -637,7 +637,7 @@ export async function graphsById(ctx: RouterContext) {
     monthlyStatsSubscribers,
     dayOfWeekStatsStreams,
     timeOfDayStatsStreams,
-    user: userRecord,
+    user: userRecord ? userService.getPublicProfile(userRecord) : null,
   };
 
   ctx.body = body;

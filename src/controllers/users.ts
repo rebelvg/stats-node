@@ -1,6 +1,6 @@
 import { Next } from 'koa';
 import * as Router from '@koa/router';
-import _ from 'lodash';
+import { userService } from '../services/user';
 
 import { User } from '../models/user';
 import { ObjectId } from 'mongodb';
@@ -14,5 +14,5 @@ export async function findById(ctx: Router.RouterContext, next: Next) {
     throw new Error('user_not_found');
   }
 
-  ctx.body = { user: userRecord };
+  ctx.body = { user: userService.getPublicProfile(userRecord) };
 }

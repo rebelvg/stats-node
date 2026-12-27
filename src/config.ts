@@ -36,4 +36,13 @@ export const JWT = {
 export const WEB_URL = `https://stream.klpq.io`;
 export const WEB_DEFAULT_PROTOCOL = EnumProtocols.FLV;
 export const WEB_DEFAULT_APP = 'live';
+
+const rtmpOrigin = KOLPAQUE_RTMP.map(
+  (service) => service.PROTOCOLS[EnumProtocols.RTMP]?.origin,
+).find(Boolean);
+
+export const STREAM_SERVER = rtmpOrigin
+  ? `${rtmpOrigin.replace(/\/+$/, '')}/${WEB_DEFAULT_APP}`
+  : null;
+
 export const DEFAULT_LIVE_DELAY_IN_MS = 30 * 1000;

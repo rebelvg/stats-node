@@ -6,7 +6,7 @@ import { User } from '../models/user';
 import { findById } from '../controllers/users';
 import { encodeJwtToken } from '../helpers/jwt';
 import { OAuth2Client } from 'google-auth-library';
-import { API, GOOGLE_OAUTH } from '../config';
+import { API, GOOGLE_OAUTH, STREAM_SERVER } from '../config';
 import * as google from 'googleapis/build/src/apis/oauth2';
 import { v4 } from 'uuid';
 
@@ -35,7 +35,24 @@ router.get('/refresh', isLoggedIn, (ctx: RouterContext, next: Next) => {
 });
 
 router.get('/', isLoggedIn, (ctx: RouterContext, next: Next) => {
-  ctx.body = { user: ctx.state.user };
+  ctx.set('Cache-Control', 'no-store');
+  ctx.body = { user: ctx.state.user, streamServer: STREAM_SERVER };
+});
+
+router.post('/stream-key/rotate', isLoggedIn, async (ctx: RouterContext) => {
+  const user = ctx.state.user!;
+  const streamKey = v4();
+  const result = await User.updateOne(
+    { _id: user._id, streamKey: user.streamKey },
+    { streamKey, ipUpdated: ctx.ip },
+  );
+
+  if (!result.matchedCount) {
+    ctx.throw(409, 'stream_key_changed');
+  }
+
+  ctx.set('Cache-Control', 'no-store');
+  ctx.body = { streamKey };
 });
 
 router.get('/:id', findById);

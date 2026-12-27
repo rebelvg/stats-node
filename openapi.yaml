@@ -695,6 +695,30 @@ paths:
                 properties:
                   user:
                     $ref: '#/components/schemas/User'
+                  streamServer:
+                    type: string
+                    nullable: true
+                    description: OBS server URL including the application path
+  /users/stream-key/rotate:
+    post:
+      summary: Replace the current user's stream key
+      security:
+        - TokenAuth: []
+        - JwtAuth: []
+      responses:
+        '200':
+          description: The new stream key
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [streamKey]
+                properties:
+                  streamKey: { type: string, format: uuid }
+        '401':
+          description: Authentication required
+        '409':
+          description: The stream key changed during rotation
   /users/{id}:
     get:
       summary: Get user by id
@@ -711,7 +735,10 @@ paths:
                 type: object
                 properties:
                   user:
-                    $ref: '#/components/schemas/User'
+                    type: object
+                    properties:
+                      _id: { type: string }
+                      name: { type: string, nullable: true }
   /users/auth/google:
     get:
       summary: Start Google OAuth
