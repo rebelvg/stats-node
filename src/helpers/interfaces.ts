@@ -1,7 +1,13 @@
+export interface ILocation {
+  country: string | null;
+  city: string | null;
+}
+
 export interface IChannel {
   channel: string;
   publisher: {
     _id: string;
+    location?: ILocation | null;
     server: string;
     app: string;
     channel: string;
@@ -23,6 +29,7 @@ export interface IChannel {
   } | null;
   subscribers: {
     _id: string;
+    location?: ILocation | null;
     server: string;
     app: string;
     channel: string;

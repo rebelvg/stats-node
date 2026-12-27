@@ -20,6 +20,13 @@ components:
       in: header
       name: push-token
   schemas:
+    AdminLocation:
+      type: object
+      nullable: true
+      description: Approximate IP location for admins only. Null when unavailable. User accounts use the last recorded IP.
+      properties:
+        country: { type: string, nullable: true }
+        city: { type: string, nullable: true }
     Stream:
       type: object
       properties:
@@ -31,7 +38,7 @@ components:
         connectCreated: { type: string, format: date-time }
         connectUpdated: { type: string, format: date-time }
         bytes: { type: number }
-        ip: { type: string }
+        location: { $ref: '#/components/schemas/AdminLocation' }
         protocol: { type: string }
         lastBitrate: { type: number }
         userId: { type: string, nullable: true }
@@ -64,7 +71,7 @@ components:
         connectCreated: { type: string, format: date-time }
         connectUpdated: { type: string, format: date-time }
         bytes: { type: number }
-        ip: { type: string }
+        location: { $ref: '#/components/schemas/AdminLocation' }
         protocol: { type: string }
         userId: { type: string, nullable: true }
         streamIds:
@@ -84,6 +91,7 @@ components:
         name: { type: string, nullable: true }
         ipCreated: { type: string }
         ipUpdated: { type: string }
+        location: { $ref: '#/components/schemas/AdminLocation' }
         isAdmin: { type: boolean }
         isStreamer: { type: boolean }
         token: { type: string }
@@ -128,6 +136,7 @@ components:
         protocol: { type: string }
         userName: { type: string, nullable: true }
         origin: { type: string }
+        location: { $ref: '#/components/schemas/AdminLocation' }
         urls:
           type: object
           nullable: true

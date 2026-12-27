@@ -1,6 +1,6 @@
 import { Next } from 'koa';
 import * as Router from '@koa/router';
-import _ from 'lodash';
+import { getAdminLocations } from '../../helpers/admin-locations';
 
 import { IUserModel, User } from '../../models/user';
 import { ObjectId } from 'mongodb';
@@ -17,8 +17,13 @@ export async function find(ctx: Router.RouterContext, next: Next) {
     },
   );
 
+  const locationFor = await getAdminLocations(
+    ctx,
+    users.map((user) => user.ipUpdated),
+  );
+
   ctx.body = {
-    users,
+    users: users.map((user) => ({ ...user, ...locationFor(user.ipUpdated) })),
   };
 }
 
@@ -32,9 +37,13 @@ export async function update(ctx: Router.RouterContext, next: Next) {
     },
   );
 
+  const user = await User.findOne({ _id: new ObjectId(ctx.params.id) });
+  const locationFor = await getAdminLocations(
+    ctx,
+    user ? [user.ipUpdated] : [],
+  );
+
   ctx.body = {
-    user: await User.findOne({
-      _id: new ObjectId(ctx.params.id),
-    }),
+    user: user && { ...user, ...locationFor(user.ipUpdated) },
   };
 }

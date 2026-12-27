@@ -13,6 +13,7 @@ import { ObjectId } from 'mongodb';
 import { IUserModel } from '../models/user';
 import { IChannelServerStats } from '../helpers/interfaces';
 import { DEFAULT_LIVE_DELAY_IN_MS } from '../config';
+import { getAdminLocations } from '../helpers/admin-locations';
 import { Service } from '../models/service';
 
 export async function findById(ctx: Router.RouterContext, next: Next) {
@@ -50,6 +51,12 @@ export async function findById(ctx: Router.RouterContext, next: Next) {
       },
     },
   );
+
+  const locationFor = await getAdminLocations(ctx, [
+    streamRecord.ip,
+    ...subscriberRecords.map((s) => s.ip),
+    ...relatedStreamRecords.map((s) => s.ip),
+  ]);
 
   const options = {
     countries: [],
@@ -99,6 +106,7 @@ export async function findById(ctx: Router.RouterContext, next: Next) {
     : false;
 
   const stream: IChannelServerStats['apps'][0]['channels'][0]['publisher'] = {
+    ...locationFor(streamRecord.ip),
     _id: streamRecord._id.toString(),
     server: streamRecord.server,
     app: streamRecord.app,
@@ -129,6 +137,7 @@ export async function findById(ctx: Router.RouterContext, next: Next) {
         : false;
 
       return {
+        ...locationFor(subscriber.ip),
         _id: subscriber._id.toString(),
         server: subscriber.server,
         app: subscriber.app,
@@ -169,6 +178,7 @@ export async function findById(ctx: Router.RouterContext, next: Next) {
           : false;
 
         return {
+          ...locationFor(stream.ip),
           _id: stream._id.toString(),
           server: stream.server,
           app: stream.app,
@@ -241,6 +251,11 @@ export async function find(ctx: Router.RouterContext, next: Next) {
     limit,
   });
 
+  const locationFor = await getAdminLocations(
+    ctx,
+    paginatedStreams.docs.map((s) => s.ip),
+  );
+
   const aggregation = await Stream.aggregate([
     { $match: ctx.state.query },
     {
@@ -287,6 +302,7 @@ export async function find(ctx: Router.RouterContext, next: Next) {
           : false;
 
         return {
+          ...locationFor(stream.ip),
           _id: stream._id.toString(),
           server: stream.server,
           app: stream.app,

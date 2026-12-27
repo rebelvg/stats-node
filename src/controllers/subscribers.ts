@@ -11,6 +11,7 @@ import { ObjectId } from 'mongodb';
 import { IUserModel } from '../models/user';
 import { IChannelServerStats } from '../helpers/interfaces';
 import { DEFAULT_LIVE_DELAY_IN_MS } from '../config';
+import { getAdminLocations } from '../helpers/admin-locations';
 import { Service } from '../models/service';
 
 export async function findById(ctx: Router.RouterContext, next: Next) {
@@ -37,6 +38,11 @@ export async function findById(ctx: Router.RouterContext, next: Next) {
     },
   );
 
+  const locationFor = await getAdminLocations(ctx, [
+    subscriberRecord.ip,
+    ...streamRecords.map((s) => s.ip),
+  ]);
+
   const serviceRecord = _.find(serviceRecords, {
     protocol: subscriberRecord.protocol,
     origin: subscriberRecord.server,
@@ -48,6 +54,7 @@ export async function findById(ctx: Router.RouterContext, next: Next) {
 
   const subscriber: IChannelServerStats['apps'][0]['channels'][0]['subscribers'] =
     {
+      ...locationFor(subscriberRecord.ip),
       _id: subscriberRecord._id.toString(),
       server: subscriberRecord.server,
       app: subscriberRecord.app,
@@ -91,6 +98,7 @@ export async function findById(ctx: Router.RouterContext, next: Next) {
           : false;
 
         return {
+          ...locationFor(stream.ip),
           _id: stream._id.toString(),
           server: stream.server,
           app: stream.app,
@@ -157,6 +165,11 @@ export async function find(ctx: Router.RouterContext, next: Next) {
     limit,
   });
 
+  const locationFor = await getAdminLocations(
+    ctx,
+    paginatedSubscribers.docs.map((s) => s.ip),
+  );
+
   const aggregation = await Subscriber.aggregate([
     { $match: ctx.state.query },
     {
@@ -186,6 +199,7 @@ export async function find(ctx: Router.RouterContext, next: Next) {
         : false;
 
       return {
+        ...locationFor(subscriber.ip),
         _id: subscriber._id.toString(),
         server: subscriber.server,
         app: subscriber.app,

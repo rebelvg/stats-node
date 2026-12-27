@@ -11,9 +11,29 @@ import { ChannelTypeEnum } from '../models/channel';
 import { generateURLs } from '../helpers/functions';
 import { EnumProtocols } from '../helpers/interfaces';
 import { DEFAULT_LIVE_DELAY_IN_MS, WEB_DEFAULT_APP } from '../config';
+import { getAdminLocations } from '../helpers/admin-locations';
 import { Service } from '../models/service';
 
 export const router = new Router();
+
+// Live records also contain private connection data. Only return public fields.
+const connectionFields = [
+  '_id',
+  'app',
+  'server',
+  'channel',
+  'connectId',
+  'connectCreated',
+  'connectUpdated',
+  'bytes',
+  'duration',
+  'bitrate',
+  'protocol',
+  'userId',
+  'createdAt',
+  'updatedAt',
+  'originUpdatedAt',
+];
 
 router.get('/', async (ctx) => {
   const isAdmin = !!ctx.state.user?.isAdmin;
@@ -88,6 +108,11 @@ router.get('/', async (ctx) => {
     },
   );
 
+  const locationFor = await getAdminLocations(ctx, [
+    ...streamRecordsAll.map((s) => s.ip),
+    ...subscriberRecordAll.map((s) => s.ip),
+  ]);
+
   const userRecordsAll = await User.find({
     _id: {
       $in: streamRecordsAll.map((s) => s.userId!),
@@ -118,9 +143,18 @@ router.get('/', async (ctx) => {
             );
 
             return {
-              ...stream,
+              ..._.pick(stream, [
+                ...connectionFields,
+                'lastBitrate',
+                'totalConnectionsCount',
+                'peakViewersCount',
+              ]),
+              ...locationFor(stream.ip),
               userName: userRecord?.name || null,
-              subscribers,
+              subscribers: subscribers.map((subscriber) => ({
+                ..._.pick(subscriber, [...connectionFields, 'streamIds']),
+                ...locationFor(subscriber.ip),
+              })),
             };
           }),
         ),
@@ -170,10 +204,16 @@ router.get('/:channel', async (ctx) => {
         )
       : [];
 
+  const locationFor = await getAdminLocations(
+    ctx,
+    streamRecords.map((s) => s.ip),
+  );
+
   const streams = await Promise.all(
     streamRecords.map(
       async ({
         _id,
+        ip,
         duration,
         bitrate,
         lastBitrate,
@@ -221,6 +261,7 @@ router.get('/:channel', async (ctx) => {
 
         return {
           _id,
+          ...locationFor(ip),
           name: channel,
           app,
           viewers: Math.max(viewers, 0),
