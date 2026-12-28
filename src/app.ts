@@ -9,6 +9,7 @@ import * as uuid from 'uuid';
 import { readToken } from './middleware/read-token';
 
 import { router as channels } from './routes/channels';
+import { router as timeline } from './routes/timeline';
 import { router as streams } from './routes/streams';
 import { router as subscribers } from './routes/subscribers';
 import { router as ips } from './routes/ips';
@@ -97,6 +98,7 @@ const router = new Router();
 const v1 = new Router();
 
 v1.use('/channels', channels.routes());
+v1.use('/timeline', timeline.routes());
 v1.use('/streams', streams.routes());
 v1.use('/subscribers', subscribers.routes());
 v1.use('/ips', ips.routes());

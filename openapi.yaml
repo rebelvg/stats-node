@@ -159,6 +159,73 @@ components:
           type: array
           items: { type: string }
 paths:
+  /timeline:
+    get:
+      summary: Channel activity in reverse chronological order
+      description: Public channels only unless authenticated as an admin. Disconnects use the last observed timestamp. The first page includes available channels and a live snapshot.
+      parameters:
+        - name: channel
+          in: query
+          description: Defaults to main when available, otherwise the first visible channel.
+          schema: { type: string }
+        - name: cursor
+          in: query
+          description: Pass nextCursor with the same channel to fetch older activity.
+          schema: { type: string }
+      responses:
+        '400':
+          description: Invalid channel or cursor parameter
+        '404':
+          description: Channel unavailable
+        '200':
+          description: Up to 60 events
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  channel: { type: string, nullable: true }
+                  channels:
+                    type: array
+                    items: { type: string }
+                  nextCursor: { type: string, nullable: true }
+                  current:
+                    type: object
+                    properties:
+                      asOf: { type: string, format: date-time }
+                      viewers: { type: integer }
+                      streams:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id: { type: string }
+                            app: { type: string }
+                            protocol: { type: string }
+                            startedAt: { type: string, format: date-time }
+                  events:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        type:
+                          type: string
+                          enum:
+                            [appStarted, appStopped, viewerJoined, viewerLeft]
+                        id:
+                          {
+                            type: string,
+                            description: Stream or subscriber session ID,
+                          }
+                        app: { type: string }
+                        protocol: { type: string }
+                        time: { type: string, format: date-time }
+                        startedAt:
+                          {
+                            type: string,
+                            format: date-time,
+                            description: Session start for disconnect events,
+                          }
   /channels:
     get:
       summary: List channels with live streams (non-admins see public channels only)

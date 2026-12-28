@@ -65,6 +65,10 @@ class SubscriberModel {
     return this.collection.aggregate(query).toArray();
   }
 
+  count(filter: Filter<ISubscriberModel>) {
+    return this.collection.countDocuments(filter);
+  }
+
   async paginate(filter: Filter<ISubscriberModel>, options?: FindOptions) {
     return {
       docs: await this.collection.find(filter, options).toArray(),
