@@ -1,5 +1,6 @@
 import { ObjectId } from 'mongodb';
 import { DEFAULT_LIVE_DELAY_IN_MS } from '../config';
+import { ILocation } from '../helpers/interfaces';
 import { Service, IServiceModel } from '../models/service';
 import { Stream } from '../models/stream';
 import { Subscriber } from '../models/subscriber';
@@ -82,7 +83,13 @@ async function snapshot(
   };
 }
 
-export async function getTimeline(channel: string, cursor: Cursor | null) {
+export async function getTimeline(
+  channel: string,
+  cursor: Cursor | null,
+  getLocations?: (
+    ips: string[],
+  ) => Promise<(ip: string) => { location?: ILocation | null }>,
+) {
   const now = new Date();
   const services = await Service.find({
     originUpdatedAt: {
@@ -96,6 +103,7 @@ export async function getTimeline(channel: string, cursor: Cursor | null) {
     cursor ? undefined : snapshot(channel, live),
     ...sources.map(async ({ model, type, field }, rank) => {
       const ending = field === 'connectUpdated';
+      const includeIp = model === Subscriber && !!getLocations;
       const rows = await model.find(
         {
           channel,
@@ -104,6 +112,7 @@ export async function getTimeline(channel: string, cursor: Cursor | null) {
         },
         {
           projection: {
+            ...(includeIp ? { ip: 1 } : {}),
             app: 1,
             protocol: 1,
             connectCreated: 1,
@@ -117,6 +126,7 @@ export async function getTimeline(channel: string, cursor: Cursor | null) {
       return rows.map((row) => ({
         rank,
         type,
+        viewerIp: includeIp ? row.ip : undefined,
         id: row._id.toString(),
         time: row[field],
         app: row.app,
@@ -135,11 +145,20 @@ export async function getTimeline(channel: string, cursor: Cursor | null) {
         b.id.localeCompare(a.id),
     );
   const last = merged[pageSize - 1];
+  const page = merged.slice(0, pageSize);
+  const locationFor = await getLocations?.(
+    page.flatMap(({ viewerIp }) => (viewerIp ? [viewerIp] : [])),
+  );
 
   return {
     channel,
     current: current && { ...current, asOf: now },
-    events: merged.slice(0, pageSize).map(({ rank, ...event }) => event),
+    events: page.map(({ rank, viewerIp, ...event }) => ({
+      ...event,
+      ...(event.type === 'viewerJoined' || event.type === 'viewerLeft'
+        ? locationFor?.(viewerIp ?? '')
+        : {}),
+    })),
     nextCursor:
       merged.length > pageSize
         ? `${last.time.getTime()}:${last.rank}:${last.id}`

@@ -45,7 +45,15 @@ test('channel history over HTTP', { skip: !port }, async (t) => {
     { name: 'archive', type: 'PUBLIC' },
     { name: 'private', type: 'PRIVATE' },
   ]);
-  await db.collection('users').insertOne({ token: 'admin', isAdmin: true });
+  await db.collection('users').insertMany([
+    { token: 'admin', isAdmin: true },
+    { token: 'member', isAdmin: false },
+  ]);
+  const location = { city: 'Oslo', country: 'Norway' };
+  await db.collection('ips').insertOne({
+    ip: '192.0.2.1',
+    api: { status: 'success', ...location, lat: 59, lon: 10 },
+  });
   const now = new Date();
   const session = {
     channel: 'main',
@@ -81,6 +89,21 @@ test('channel history over HTTP', { skip: !port }, async (t) => {
   assert.equal(first.current.viewers, 1);
   assert.equal(first.current.streams.length, 1);
   assert.equal(first.events.length, 60);
+  const member = await get({ channel: 'main' }, 200, 'member');
+  assert.ok(member.events.every((e) => !('location' in e)));
+  const adminPage = await get(
+    { channel: 'main', cursor: first.nextCursor },
+    200,
+    'admin',
+  );
+  assert.deepEqual(adminPage.events[0].location, location);
+  assert.ok(adminPage.events.some((e) => e.type === 'appStopped'));
+  assert.ok(
+    adminPage.events
+      .filter((e) => e.type === 'appStopped')
+      .every((e) => !('location' in e)),
+  );
+  assert.doesNotMatch(JSON.stringify(adminPage), /192\.0\.2\.1|viewerIp/);
   assert.equal((await get({ channel: 'archive' })).events.length, 0);
   await get({ channel: 'private' }, 404);
   await get({ channel: 'private', cursor: first.nextCursor }, 404);
@@ -90,6 +113,9 @@ test('channel history over HTTP', { skip: !port }, async (t) => {
     admin.events.map((e) => e.type),
     ['viewerJoined', 'appStarted'],
   );
+  assert.deepEqual(admin.events[0].location, location);
+  assert.ok(!('location' in admin.events[1]));
+  assert.doesNotMatch(JSON.stringify(admin), /192\.0\.2\.1|viewerIp/);
 
   const events = [...first.events];
   let cursor = first.nextCursor;
@@ -106,13 +132,14 @@ test('channel history over HTTP', { skip: !port }, async (t) => {
   assert.equal(events.filter((e) => e.type === 'appStopped').length, 65);
   assert.ok(events.every((e, i) => !i || e.time <= events[i - 1].time));
   assert.doesNotMatch(JSON.stringify(events), /192\.0\.2\.1|private-value/);
+  assert.ok(events.every((e) => !('location' in e)));
 
+  await db.collection('ips').deleteMany({});
   await db.collection('services').deleteMany({});
   const offline = await get();
   assert.equal(offline.current.viewers, 0);
   assert.deepEqual(offline.current.streams, []);
-  assert.equal(
-    (await get({ channel: 'private' }, 200, 'admin')).events.length,
-    4,
-  );
+  const missing = await get({ channel: 'private' }, 200, 'admin');
+  assert.equal(missing.events.length, 4);
+  assert.equal(missing.events[0].location, null);
 });

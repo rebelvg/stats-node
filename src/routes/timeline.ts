@@ -1,5 +1,6 @@
 import Router from '@koa/router';
 import { z } from 'zod';
+import { getAdminLocations } from '../helpers/admin-locations';
 import { Channel, ChannelTypeEnum } from '../models/channel';
 import { Stream } from '../models/stream';
 import { getTimeline, parseCursor } from '../services/timeline';
@@ -70,5 +71,11 @@ router.get('/', async (ctx) => {
     return;
   }
 
-  ctx.body = { channels, ...(await getTimeline(selected, before)) };
+  const timeline = await getTimeline(
+    selected,
+    before,
+    admin ? (ips) => getAdminLocations(ctx, ips) : undefined,
+  );
+
+  ctx.body = { channels, ...timeline };
 });

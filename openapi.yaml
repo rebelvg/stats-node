@@ -162,7 +162,7 @@ paths:
   /timeline:
     get:
       summary: Channel activity in reverse chronological order
-      description: Public channels only unless authenticated as an admin. Disconnects use the last observed timestamp. The first page includes available channels and a live snapshot.
+      description: Public channels only unless authenticated as an admin. Only admins receive location on viewerJoined and viewerLeft events. Disconnects use the last observed timestamp. The first page includes available channels and a live snapshot.
       parameters:
         - name: channel
           in: query
@@ -220,6 +220,7 @@ paths:
                         app: { type: string }
                         protocol: { type: string }
                         time: { type: string, format: date-time }
+                        location: { $ref: '#/components/schemas/AdminLocation' }
                         startedAt:
                           {
                             type: string,
